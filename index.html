@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지층단면도 A-A' (BH-01 ~ BH-05 ~ BH-09)</title>
+<style>
+  body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;background:#f4f6f8;color:#222}
+  header{background:#003960;color:#fff;padding:16px 24px}
+  header h1{margin:0;font-size:20px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid #dde3e8}
+  .bar button,.bar a{border:1px solid #0078CB;background:#fff;color:#0078CB;padding:6px 14px;border-radius:6px;font-size:14px;cursor:pointer;text-decoration:none}
+  .bar button:hover,.bar a:hover{background:#0078CB;color:#fff}
+  main{padding:16px 24px}
+  .view{background:#fff;border:1px solid #dde3e8;overflow:auto;max-height:calc(100vh - 170px)}
+  .view img{display:block;width:100%;transition:width .15s}
+</style>
+</head>
+<body>
+<header><h1>지층단면도 A-A' (BH-01 - BH-05 - BH-09)</h1></header>
+<div class="bar">
+  <button onclick="z(-200)">축소</button>
+  <button onclick="z(200)">확대</button>
+  <button onclick="fit()">화면 맞춤</button>
+  <a href="section.svg" download="지층단면도_A-A'.svg">SVG 받기</a>
+  <a href="section.dxf" download="지층단면도_A-A'.dxf">DXF 받기</a>
+</div>
+<main><div class="view" id="v"><img id="im" src="section.svg" alt="지층단면도 A-A'"></div></main>
+<script>
+  const im=document.getElementById('im'),v=document.getElementById('v');
+  function z(d){const w=Math.max(400,im.getBoundingClientRect().width+d);im.style.width=w+'px'}
+  function fit(){im.style.width='100%'}
+</script>
+</body>
+</html>
