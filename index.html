@@ -3,33 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>지층단면도 A-A' (BH-01 ~ BH-05 ~ BH-09)</title>
+<title>지층단면도 A-A' (BH-01 - BH-05 - BH-09)</title>
 <style>
+  *{box-sizing:border-box}
   body{margin:0;font-family:"Malgun Gothic","맑은 고딕",sans-serif;background:#f4f6f8;color:#222}
   header{background:#003960;color:#fff;padding:16px 24px}
   header h1{margin:0;font-size:20px}
   .bar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid #dde3e8}
-  .bar button,.bar a{border:1px solid #0078CB;background:#fff;color:#0078CB;padding:6px 14px;border-radius:6px;font-size:14px;cursor:pointer;text-decoration:none}
-  .bar button:hover,.bar a:hover{background:#0078CB;color:#fff}
-  main{padding:16px 24px}
-  .view{background:#fff;border:1px solid #dde3e8;overflow:auto;max-height:calc(100vh - 170px)}
-  .view img{display:block;width:100%;transition:width .15s}
+  .btn{border:1px solid #0078CB;background:#fff;color:#0078CB;padding:6px 14px;border-radius:6px;font-size:14px;cursor:pointer;text-decoration:none;font-family:inherit}
+  .btn:hover{background:#0078CB;color:#fff}
+  .btn.primary{background:#0078CB;color:#fff}
+  .btn.primary:hover{background:#003960;border-color:#003960}
+  .btn:disabled{opacity:.5;cursor:default}
+  main{padding:16px 24px;display:grid;gap:20px}
+  .view{background:#fff;border:1px solid #dde3e8;overflow:auto;max-height:70vh}
+  .view img{display:block;width:100%}
+  h2{margin:0 0 12px;font-size:22px;color:#003960;border-left:5px solid #0078CB;padding-left:10px}
+  .panel{background:#fff;border:1px solid #dde3e8;padding:18px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .tab{border:1px solid #c5d3df;background:#f4f8fb;color:#003960;padding:7px 14px;border-radius:999px;cursor:pointer;font-size:14px;font-family:inherit}
+  .tab.on{background:#003960;color:#fff;border-color:#003960}
+  .tab small{opacity:.7;margin-left:4px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  input[type=text]{border:1px solid #c5d3df;border-radius:6px;padding:7px 10px;font-size:14px;font-family:inherit}
+  .drop{border:2px dashed #0078CB;border-radius:10px;padding:22px;text-align:center;color:#0078CB;background:#f4faff;margin-bottom:14px;cursor:pointer}
+  .drop.over{background:#e0f0ff}
+  .drop small{display:block;color:#667;margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{background:#e8f3fb;text-align:left;padding:8px;color:#003960}
+  td{padding:8px;border-bottom:1px solid #eef1f4;word-break:break-all}
+  .msg{font-size:14px;margin:6px 0;min-height:20px}
+  .msg.err{color:#c0392b}.msg.ok{color:#1a7f37}
+  .empty{color:#889;padding:14px 0}
 </style>
 </head>
 <body>
 <header><h1>지층단면도 A-A' (BH-01 - BH-05 - BH-09)</h1></header>
 <div class="bar">
-  <button onclick="z(-200)">축소</button>
-  <button onclick="z(200)">확대</button>
-  <button onclick="fit()">화면 맞춤</button>
-  <a href="section.svg" download="지층단면도_A-A'.svg">SVG 받기</a>
-  <a href="section.dxf" download="지층단면도_A-A'.dxf">DXF 받기</a>
+  <button class="btn" onclick="zoom(-200)">축소</button>
+  <button class="btn" onclick="zoom(200)">확대</button>
+  <button class="btn" onclick="fit()">화면 맞춤</button>
+  <a class="btn" href="section.svg" download="지층단면도_A-A'.svg">SVG 받기</a>
+  <a class="btn" href="section.dxf" download="지층단면도_A-A'.dxf">DXF 받기</a>
 </div>
-<main><div class="view" id="v"><img id="im" src="section.svg" alt="지층단면도 A-A'"></div></main>
+<main>
+  <div class="view"><img id="im" src="section.svg" alt="지층단면도 A-A'"></div>
+
+  <section class="panel">
+    <h2>첨부 파일</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="row">
+      <input type="text" id="newcat" maxlength="40" placeholder="새 카테고리 이름">
+      <button class="btn" id="addcat">카테고리 추가</button>
+    </div>
+    <div class="drop" id="drop">
+      <b id="droptitle">카테고리를 선택하세요</b>
+      <small>여기에 파일을 끌어다 놓거나 클릭해서 선택 (파일당 최대 20MB)</small>
+      <input type="file" id="file" multiple hidden>
+    </div>
+    <div class="msg" id="msg"></div>
+    <table>
+      <thead><tr><th>파일명</th><th style="width:90px">크기</th><th style="width:150px">올린 시각</th><th style="width:80px">받기</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>이 카테고리에는 아직 파일이 없습니다.</div>
+  </section>
+</main>
 <script>
-  const im=document.getElementById('im'),v=document.getElementById('v');
-  function z(d){const w=Math.max(400,im.getBoundingClientRect().width+d);im.style.width=w+'px'}
-  function fit(){im.style.width='100%'}
+const SB='https://frankxwbkyahzekugfzx.supabase.co';
+const KEY='sb_publishable_yG6fDf9-i201WuQ4GxGBVA_DqIRxhk0';
+const H={apikey:KEY,Authorization:'Bearer '+KEY};
+const BUCKET='geo-attachments', MAX=20*1024*1024;
+let cats=[], files=[], cur=null;
+const $=id=>document.getElementById(id);
+const im=$('im');
+function zoom(d){im.style.width=Math.max(400,im.getBoundingClientRect().width+d)+'px'}
+function fit(){im.style.width='100%'}
+function msg(t,c){const m=$('msg');m.textContent=t||'';m.className='msg '+(c||'')}
+function fmt(n){if(n==null)return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';return (n/1048576).toFixed(1)+' MB'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(path,opt={}){
+  const r=await fetch(SB+path,{...opt,headers:{...H,...(opt.headers||{})}});
+  if(!r.ok) throw new Error((await r.text())||r.status);
+  return r.status===204?null:r.json();
+}
+async function load(){
+  try{
+    cats=await api('/rest/v1/geo_categories?select=*&order=sort_order,created_at');
+    files=await api('/rest/v1/geo_files?select=*&order=created_at.desc');
+    if(!cur||!cats.find(c=>c.id===cur)) cur=cats[0]&&cats[0].id;
+    render();
+  }catch(e){msg('불러오기 실패: '+e.message,'err')}
+}
+function render(){
+  $('tabs').innerHTML=cats.map(c=>{
+    const n=files.filter(f=>f.category_id===c.id).length;
+    return `<button class="tab${c.id===cur?' on':''}" data-id="${c.id}">${esc(c.name)}<small>${n}</small></button>`}).join('');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{cur=b.dataset.id;msg('');render()});
+  const c=cats.find(x=>x.id===cur);
+  $('droptitle').textContent=c?`'${c.name}' 카테고리에 파일 올리기`:'카테고리를 선택하세요';
+  const list=files.filter(f=>f.category_id===cur);
+  $('list').innerHTML=list.map(f=>{
+    const url=`${SB}/storage/v1/object/public/${BUCKET}/${f.storage_path}`;
+    return `<tr><td>${esc(f.file_name)}</td><td>${fmt(f.size_bytes)}</td><td>${new Date(f.created_at).toLocaleString('ko-KR')}</td><td><a href="${url}" target="_blank" rel="noopener">열기</a></td></tr>`}).join('');
+  $('empty').hidden=list.length>0;
+}
+$('addcat').onclick=async()=>{
+  const name=$('newcat').value.trim();
+  if(!name) return msg('카테고리 이름을 입력하세요.','err');
+  try{
+    const created=await api('/rest/v1/geo_categories',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({name,sort_order:cats.length+1})});
+    $('newcat').value=''; cur=created[0].id; msg(`'${name}' 카테고리를 만들었습니다.`,'ok'); await load();
+  }catch(e){msg(/duplicate|23505/.test(e.message)?'이미 있는 카테고리 이름입니다.':'추가 실패: '+e.message,'err')}
+};
+async function upload(list){
+  if(!cur) return msg('먼저 카테고리를 선택하세요.','err');
+  for(const f of list){
+    if(f.size>MAX){msg(`${f.name}: 20MB를 넘어 올리지 않았습니다.`,'err');continue}
+    try{
+      msg(`${f.name} 올리는 중...`);
+      const ext=(f.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase();
+      const path=`${cur}/${Date.now()}-${Math.random().toString(36).slice(2,8)}${ext}`;
+      const r=await fetch(`${SB}/storage/v1/object/${BUCKET}/${path}`,{method:'POST',headers:{...H,'Content-Type':f.type||'application/octet-stream','x-upsert':'false'},body:f});
+      if(!r.ok) throw new Error(await r.text());
+      await api('/rest/v1/geo_files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category_id:cur,file_name:f.name,storage_path:path,size_bytes:f.size,mime_type:f.type||null})});
+      msg(`${f.name} 올리기 완료`,'ok');
+    }catch(e){msg(`${f.name} 올리기 실패: `+e.message,'err')}
+  }
+  await load();
+}
+const drop=$('drop'),inp=$('file');
+drop.onclick=()=>inp.click();
+inp.onchange=()=>{upload([...inp.files]);inp.value=''};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');upload([...e.dataTransfer.files])};
+load();
 </script>
 </body>
 </html>
